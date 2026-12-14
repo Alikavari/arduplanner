@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ctx = vm.createContext({});
+vm.runInContext(fs.readFileSync('qml/StatusSearch.js','utf8'),ctx);
+const keys=['roll','imu_ax','scaled_imu2.xacc','scaled_imu3.xacc','distance_sensor[0].current_distance','distance_sensor[1].current_distance','esc_telemetry_1_to_4.rpm[0]'];
+const run=(q,s=0)=>Array.from(ctx.filter(keys,q,s));
+assert.deepEqual(run('SCALED_IMU*.XACC'),['scaled_imu2.xacc','scaled_imu3.xacc']);
+assert.deepEqual(run('distance_sensor[*].current_distance'),['distance_sensor[0].current_distance','distance_sensor[1].current_distance']);
+assert.deepEqual(run('esc*.*[0]'),['esc_telemetry_1_to_4.rpm[0]']);
+assert.deepEqual(run('imu'),['imu_ax','scaled_imu2.xacc','scaled_imu3.xacc']);
+assert.deepEqual(run('imu',1),['imu_ax']);
+assert.deepEqual(run('imu',2),['scaled_imu2.xacc','scaled_imu3.xacc']);
+assert.deepEqual(run('distance_sensor[0].*'),['distance_sensor[0].current_distance']);
+assert.deepEqual(run('nope'),[]);
+console.log('Status wildcard and source filters OK');

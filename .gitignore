@@ -1,0 +1,25 @@
+# Local build output
+/build*/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/CTestTestfile.cmake
+/cmake_install.cmake
+/Testing/
+/_deps/
+/compile_commands.json
+
+# Local IDE configuration
+/.idea/
+/.vscode/
+*.user
+*.user.*
+
+# Logs, local secrets and temporary files
+*.log
+.env
+.env.*
+!.env.example
+*.swp
+*~
+.DS_Store
