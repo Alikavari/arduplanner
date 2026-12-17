@@ -1,5 +1,11 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QQuickView>
+#include <QScreen>
+#include <QWindow>
+#include <memory>
 #include <QColor>
 #include <QPalette>
 #include <QQmlApplicationEngine>
@@ -59,12 +65,48 @@ int main(int argc, char *argv[])
     bool testMode = false;
     for (const auto &arg : app.arguments())
         if (arg.endsWith(QStringLiteral("smoke-test"))) testMode = true;
+    // Present the splash before constructing/loading the main UI. Keep existing
+    // smoke tests fast and independent of the startup delay.
+    constexpr int minimumSplashMs = 7000;
+    std::unique_ptr<QQuickView> splash;
+    QElapsedTimer splashClock;
+    if (!testMode) {
+        splash = std::make_unique<QQuickView>();
+        splash->setFlags(Qt::SplashScreen | Qt::WindowStaysOnTopHint);
+        splash->setTitle(QStringLiteral("Welcome to ArduPlanner"));
+        splash->setColor(QColor(QStringLiteral("#182331")));
+        splash->setResizeMode(QQuickView::SizeRootObjectToView);
+        splash->setSource(QUrl(QStringLiteral("qrc:/startup/StartupSplash.qml")));
+        if (splash->status() != QQuickView::Ready) {
+            splash.reset(); // A missing splash must not prevent startup.
+        } else {
+            if (auto *screen = QGuiApplication::primaryScreen()) {
+                const QRect area = screen->availableGeometry();
+                const int side = qMax(1, qMin(520, qMin(area.width(), area.height()) - 40));
+                splash->resize(side, side);
+                splash->setPosition(area.center() - QPoint(side / 2, side / 2));
+            } else {
+                splash->resize(520, 520);
+            }
+            // Wait briefly for the first presented frame before blocking on QML
+            // construction. The timeout also supports non-presenting backends.
+            QEventLoop firstFrame;
+            QObject::connect(splash.get(), &QQuickView::frameSwapped, &firstFrame, [&] {
+                splashClock.start();
+                firstFrame.quit();
+            }, Qt::QueuedConnection);
+            QTimer::singleShot(1000, &firstFrame, &QEventLoop::quit);
+            splash->show();
+            firstFrame.exec();
+        }
+    }
     UiSettings uiSettings(!testMode);
     DesktopActions desktopActions;
     Vehicle vehicle;
     MapNetworkFactory mapFactory;
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&mapFactory);
+    engine.rootContext()->setContextProperty("startupSplashActive", bool(splash));
     engine.rootContext()->setContextProperty("vehicle", &vehicle);
     engine.rootContext()->setContextProperty("desktopActions", &desktopActions);
     engine.rootContext()->setContextProperty("uiSettings", &uiSettings);
@@ -78,6 +120,22 @@ int main(int argc, char *argv[])
     engine.load(entry);
     if (engine.rootObjects().isEmpty())
         return EXIT_FAILURE;
+    if (splash) {
+        auto *mainWindow = qobject_cast<QWindow *>(engine.rootObjects().first());
+        if (!mainWindow)
+            return EXIT_FAILURE;
+        // If startup took longer than seven seconds, reveal the main window
+        // immediately. If no frame was reported, allow the full delay now.
+        const int remaining = splashClock.isValid()
+            ? int(qMax<qint64>(0, minimumSplashMs - splashClock.elapsed()))
+            : minimumSplashMs;
+        QTimer::singleShot(remaining, Qt::PreciseTimer, &app, [mainWindow, &engine, &splash] {
+            engine.rootContext()->setContextProperty("startupSplashActive", false);
+            mainWindow->show();
+            splash->hide();
+            splash.reset();
+        });
+    }
     if (!testMode && !app.arguments().contains(QStringLiteral("--no-auto-connect")) && uiSettings.read("autoConnect",true).toBool())
         vehicle.setAutoDiscovery(true,14550,true);
     if (app.arguments().contains(QStringLiteral("--plan-smoke-test"))) {

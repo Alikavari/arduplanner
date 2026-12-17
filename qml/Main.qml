@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: root
-    visible: true
+    visible: !startupSplashActive
     width: 1440; height: 850
     minimumWidth: 1024; minimumHeight: 650
     title: "ArduPlanner | Qt 0.1.0"
@@ -378,7 +378,25 @@ ApplicationWindow {
                         }
                     }
                 }
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumWidth: 0
+                    Image {
+                        objectName: "arduPilotLogo"
+                        anchors.right: parent.right
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(0, Math.min(210, parent.width - 8))
+                        height: 32
+                        source: "assets/ardu_logo_dark.png"
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: "ArduPilot"
+                    }
+                }
 
                 ColumnLayout {
                     spacing: 3

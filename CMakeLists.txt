@@ -29,11 +29,13 @@ foreach(qml_file IN LISTS qml_files)
     get_filename_component(qml_name "${qml_file}" NAME)
     set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_name}")
 endforeach()
+set_source_files_properties(qml/assets/ardu_logo_dark.png PROPERTIES QT_RESOURCE_ALIAS "assets/ardu_logo_dark.png")
 qt_add_qml_module(arduplanner
     URI ArduPlanner
     VERSION 1.0
     RESOURCE_PREFIX /qt/qml
     QML_FILES ${qml_files}
+    RESOURCES qml/assets/ardu_logo_dark.png
 )
 target_link_libraries(arduplanner PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::SerialPort Qt6::Network)
 include(CTest)
@@ -112,3 +114,10 @@ if(BUILD_TESTING)
     add_test(NAME gestures_startup COMMAND arduplanner --gestures-smoke-test)
     set_tests_properties(startup config_startup ftp_startup data_tabs_startup ux_navigation gestures_startup PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 15)
 endif()
+
+# Keep the splash assets independent of the main QML module and toolbar logo.
+qt_add_resources(arduplanner startup_splash
+    PREFIX "/startup"
+    BASE "qml"
+    FILES qml/StartupSplash.qml qml/assets/startup_logo.png
+)
