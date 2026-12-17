@@ -118,8 +118,31 @@ int main(int argc, char *argv[])
         });
     }
     if (app.arguments().contains(QStringLiteral("--ftp-smoke-test"))) {
-        engine.rootObjects().first()->setProperty("page",QStringLiteral("MAVFTP"));
-        QTimer::singleShot(1000, &app, &QCoreApplication::quit);
+        QObject *window = engine.rootObjects().first();
+        window->setProperty("page",QStringLiteral("MAVFTP"));
+        QTimer::singleShot(1000, &app, [window] {
+            auto *page = window->findChild<QObject *>(QStringLiteral("ftpPage"));
+            auto *panel = window->findChild<QObject *>(QStringLiteral("ftpTerminalPanel"));
+            auto *hide = window->findChild<QObject *>(QStringLiteral("ftpTerminalHide"));
+            auto *toggle = window->findChild<QObject *>(QStringLiteral("ftpTerminalToggle"));
+            auto *input = window->findChild<QObject *>(QStringLiteral("terminalInput"));
+            auto *output = window->findChild<QObject *>(QStringLiteral("ftpTerminalOutput"));
+            if (!page || !panel || !hide || !toggle || !input || !output) {
+                QCoreApplication::exit(EXIT_FAILURE);
+                return;
+            }
+            const QString draft = QStringLiteral("draft input");
+            const QString originalOutput = output->property("text").toString();
+            input->setProperty("text", draft);
+            bool ok = page->property("terminalVisible").toBool() && panel->property("visible").toBool();
+            ok = ok && QMetaObject::invokeMethod(hide, "clicked") &&
+                !page->property("terminalVisible").toBool() && !panel->property("visible").toBool() &&
+                toggle->property("visible").toBool();
+            ok = ok && QMetaObject::invokeMethod(toggle, "clicked") &&
+                page->property("terminalVisible").toBool() && panel->property("visible").toBool() &&
+                input->property("text").toString() == draft && output->property("text").toString() == originalOutput;
+            QCoreApplication::exit(ok ? EXIT_SUCCESS : EXIT_FAILURE);
+        });
     }
     if (app.arguments().contains(QStringLiteral("--data-tabs-smoke-test"))) {
         QObject *window=engine.rootObjects().first();

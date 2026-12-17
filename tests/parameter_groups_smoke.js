@@ -25,24 +25,30 @@ assert.equal(G.activeSubgroup(cat,'CAN','CAN_SLCAN'), 'CAN_SLCAN');
 assert.deepEqual(names(G.search(rows,'  serial ')), ['SERIAL1_PROTOCOL','SERIAL2_PROTOCOL']);
 assert.equal(G.search(rows,'zzzz').length,0);
 assert.equal(G.search(rows,'').length,rows.length);
-// Whole-name wildcard search; ordinary substring matching is unchanged.
+// Wildcards preserve ordinary substring matching, including partial suffixes.
 const wildcardRows = ['EK3_SRC1_POSZ','EK3_SRC2_POSZ','EK3_SRC3_POSZ',
-    'EK3_SRC1_POSXY','EK3_SRC2_POSXY','EK3_SRC_POSZ','EK3_SRC10_POSZ',
+    'EK3_SRC1_POSXY','EK3_SRC2_POSXY','EK3_SRC3_POSXY','EK3_SRC_POSZ','EK3_SRC10_POSZ',
     'EK3_SRC1_VELZ','EK3_SRC1_POSZ_EXTRA','PREFIX_EK3_SRC1_POSZ',
     'EK3_OTHER_POSX','A.B_C','AXB_C','A[B_C','a+b_c'].map(name=>({name}));
 const match = query => names(G.search(wildcardRows,query));
 assert.deepEqual(match('  ek3_src*_posz  '), ['EK3_SRC1_POSZ','EK3_SRC2_POSZ',
-    'EK3_SRC3_POSZ','EK3_SRC_POSZ','EK3_SRC10_POSZ']);
-assert.deepEqual(match('ek3_*_posx'), ['EK3_OTHER_POSX']);
-assert.deepEqual(match('ek3_*_posxy'), ['EK3_SRC1_POSXY','EK3_SRC2_POSXY']);
-assert.deepEqual(match('EK3_*_POSX*'), ['EK3_SRC1_POSXY','EK3_SRC2_POSXY','EK3_OTHER_POSX']);
+    'EK3_SRC3_POSZ','EK3_SRC_POSZ','EK3_SRC10_POSZ','EK3_SRC1_POSZ_EXTRA','PREFIX_EK3_SRC1_POSZ']);
+assert.deepEqual(match('EK3_SRC*_POSX'), ['EK3_SRC1_POSXY','EK3_SRC2_POSXY','EK3_SRC3_POSXY']);
+assert.deepEqual(match('  ek3_src*_posx  '), match('EK3_SRC*_POSX'));
+assert.deepEqual(match('ek3_*_posx'), ['EK3_SRC1_POSXY','EK3_SRC2_POSXY','EK3_SRC3_POSXY','EK3_OTHER_POSX']);
+assert.deepEqual(match('ek3_*_posxy'), match('EK3_SRC*_POSX'));
+assert.deepEqual(match('EK3_*_POSX*'), match('ek3_*_posx'));
 assert.deepEqual(match('EK3_SRC**_POSZ'), match('EK3_SRC*_POSZ'));
-assert.deepEqual(match('*POSZ'), [...match('EK3_SRC*_POSZ'),'PREFIX_EK3_SRC1_POSZ']);
+assert.deepEqual(match('*POSZ'), match('EK3_SRC*_POSZ'));
+assert.deepEqual(match('SRC*POSX'), match('EK3_SRC*_POSX'));
+assert.deepEqual(match('EK3_SRC*'), match('EK3_SRC'));
+assert.deepEqual(match('*POSX'), match('POSX'));
 assert.deepEqual(match('*'), names(wildcardRows));
+assert.deepEqual(match('**'), names(wildcardRows));
 assert.deepEqual(match('A.*'), ['A.B_C']);
 assert.deepEqual(match('A[*'), ['A[B_C']);
 assert.deepEqual(match('a+*'), ['a+b_c']);
-assert.deepEqual(match('posxy'), ['EK3_SRC1_POSXY','EK3_SRC2_POSXY']);
+assert.deepEqual(match('posxy'), ['EK3_SRC1_POSXY','EK3_SRC2_POSXY','EK3_SRC3_POSXY']);
 assert.deepEqual(match('EK3_*_MISSING'), []);
 
 const seen=[];

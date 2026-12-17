@@ -56,8 +56,8 @@ function browse(data, category, subgroup) {
 function search(rows, query) {
     var q = String(query).trim().toUpperCase()
     if (!q) return rows
-    // Plain queries retain case-insensitive substring matching. A query with
-    // '*' is a whole-name glob: each star matches zero or more characters.
+    // Both plain and wildcard queries use case-insensitive substring matching.
+    // Each '*' matches zero or more characters between literal segments.
     if (q.indexOf("*") === -1)
         return rows.filter(function(row) { return String(row.name).toUpperCase().indexOf(q) !== -1 })
     var parts = q.split(/\*+/)
@@ -65,6 +65,6 @@ function search(rows, query) {
     var pattern = parts.map(function(part) {
         return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     }).join(".*")
-    var matcher = new RegExp("^" + pattern + "$", "i")
+    var matcher = new RegExp(pattern, "i")
     return rows.filter(function(row) { return matcher.test(String(row.name)) })
 }

@@ -492,6 +492,7 @@ Item {
             Text { text: "SD Card / MAVFTP"; color: screen.fg; font.pixelSize: 22; font.bold: true; Layout.fillWidth: true }
             FtpButton {
                 id: terminalToggle
+                objectName: "ftpTerminalToggle"
                 text: (screen.terminalVisible ? "Hide terminal" : "Show terminal") + "   Ctrl+J"
                 onClicked: screen.toggleTerminal()
             }
@@ -523,6 +524,7 @@ Item {
                 BrowserPane { id: remotePane; isRemote: true; SplitView.fillWidth: true; SplitView.minimumWidth: 330 }
             }
             Rectangle {
+                objectName: "ftpTerminalPanel"
                 visible: screen.terminalVisible
                 SplitView.preferredHeight: screen.compact ? 120 : 220; SplitView.minimumHeight: 110
                 color: Theme.base; border.color: screen.borderInk
@@ -538,11 +540,17 @@ Item {
                         }
                         FtpButton { text: "Help"; onClicked: screen.ftp.terminalCommand("help") }
                         FtpButton { text: "Clear"; onClicked: terminalOutput.clear() }
+                        FtpButton {
+                            objectName: "ftpTerminalHide"
+                            text: "Hide"
+                            onClicked: screen.toggleTerminal()
+                        }
                     }
                     ScrollView {
                         Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                         TextArea {
                             id: terminalOutput
+                            objectName: "ftpTerminalOutput"
                             readOnly: true; selectByMouse: true; textFormat: TextEdit.PlainText
                             font.family: "monospace"; font.pixelSize: 12; color: screen.fg
                             wrapMode: TextEdit.WrapAnywhere

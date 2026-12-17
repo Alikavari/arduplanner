@@ -29,6 +29,6 @@ editors; it does not execute the selected file. Install `gnome-text-editor` or
 
 ## Terminal shortcuts
 
-Use Ctrl+J or the terminal toggle in Files to hide or show the panel. The application remembers the visibility preference. Hiding keeps the current input and output in memory, and transfers continue.
+Use Ctrl+J or the terminal toggle in Files to hide or show the panel. The terminal header also has a Hide button; use Show terminal in the page header to bring it back. The application remembers the visibility preference. Hiding keeps the current input and output in memory, and transfers continue.
 
 Tab completes the word at the cursor. Repeat Tab or use Shift+Tab to cycle matches. Enter or Run executes the completed line. Up and Down browse command history. Completion uses the displayed directories only. For example, `put` suggests local files, `get` suggests remote files and `cd` suggests remote folders. Open a subdirectory before completing its contents. Names containing spaces are quoted automatically.
